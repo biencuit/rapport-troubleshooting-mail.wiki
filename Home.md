@@ -193,6 +193,8 @@ Le réseau `182.168.0.0/24` est incorrect et ne correspond pas au réseau réel 
 
 Les clients du réseau interne ne sont pas reconnus comme des hôtes de confiance par Postfix et ne sont pas autorisés à relayer des emails.  
 
+<img width="818" height="579" alt="Capture d&#39;écran 2026-01-14 215822" src="https://github.com/user-attachments/assets/7b074b6d-1db4-4388-bd5e-17b3cb8d8f6a" />
+
 ## 3. Identification et description du problème
 
 ### 3.1 Hypothèse expliquant le bug
