@@ -3,7 +3,7 @@
 
 - Auteur(s) : S. Carlier
 - Date : 14 janvier 2026
-- Usage des IAGs : Aucun
+- Usage des IAGs : J'ai utilisé l’intelligence artificielle pour améliorer ma page wiki.
 
 ## 1. Bug Report
 
@@ -117,63 +117,128 @@ Le problème d’envoi d’emails ne provient pas d’un service arrêté ou d�
 ---
 
 ### Outil : mutt / Wireshark
-- Machine : client (directeur)
-- Action : tentative d’envoi d’un email via `mutt`
-- Outil d’analyse réseau : Wireshark (serveur mail)
-- Filtre utilisé : `tcp.port == 25`
+- Machine : client (directeur) depuis toto
+- Interface : eth0
 
-**Output attendu :**
-- Lancement de l’éditeur de texte pour la rédaction du message
-- Initiation d’une connexion SMTP vers le serveur mail
-- Apparition de paquets SMTP dans Wireshark
+---
 
-**Output obtenu :**
-- Message d’erreur lors du lancement de `mutt` :
-  - `sh: 1: /usr/bin/editor: not found`
-- Aucun paquet réseau observé sur le port 25 dans Wireshark
+#### Analyse du trafic IMAP (consultation des emails)
+- Filtre utilisé : `tcp.stream eq 0`
 
-### Execution de la commande mutt : 
-<img width="814" height="578" alt="Capture d&#39;écran 2026-01-14 191951" src="https://github.com/user-attachments/assets/d4a0784a-fc38-436a-aa85-f4a4ded448b3" />
+**Procédure :**
+1. Lancement d’une capture réseau sur la machine cliente
+2. Ouverture du client de messagerie `mutt`
+3. Consultation de la boîte de réception
+4. Arrêt de la capture après lecture des messages
 
-### Cliquer sur m pour rédiger un mail : 
-<img width="814" height="579" alt="Capture d&#39;écran 2026-01-14 191828" src="https://github.com/user-attachments/assets/ae88b53c-af83-4d22-8263-8f6fc54f3956" />
-
-### Ecrire le destinataire : 
-<img width="817" height="577" alt="Capture d&#39;écran 2026-01-14 191859" src="https://github.com/user-attachments/assets/701b4091-7a61-4c70-8362-539fdd08a52a" />
-
-### Ecrire le sujet : 
-<img width="814" height="577" alt="Capture d&#39;écran 2026-01-14 191913" src="https://github.com/user-attachments/assets/aeb42c44-dd3f-46f4-a341-44f8ff6ef62c" />
-
-### Observation de la réponse : 
-<img width="812" height="578" alt="Capture d&#39;écran 2026-01-14 191924" src="https://github.com/user-attachments/assets/e1a35d36-d4b9-48fc-ab02-6ea4c6c07935" /><br>
+**Résultat observé :**
+- Des échanges réseau sont observés entre le client (192.168.0.10) et le serveur mail (192.168.0.5)
+- Le trafic utilise le port TCP 143
+- Le protocole identifié est IMAP
 
 **Analyse :**
-Le client de messagerie `mutt` ne parvient pas à lancer l’éditeur de texte nécessaire à la rédaction du message.
-L’envoi de l’email est interrompu avant toute tentative de connexion SMTP.
+Cette capture montre que le client de messagerie communique correctement avec le serveur mail via le protocole IMAP.
+La réception et la consultation des emails fonctionnent normalement, ce qui confirme que le service IMAP (Dovecot) est opérationnel.
 
-<img width="1854" height="396" alt="Capture d&#39;écran 2026-01-14 191242" src="https://github.com/user-attachments/assets/8157c774-e772-47a9-a957-5d5432e8349c" />
+<img width="1135" height="543" alt="image" src="https://github.com/user-attachments/assets/3d22dd25-9e50-4d4b-bca1-4df4b374a12a" />
 
+---
 
-## 3. Identification et description du problème 
+#### Analyse du trafic SMTP (envoi des emails)
+- Filtre utilisé : `tcp.port == 25`
 
-Sur base de vos indices, vous devriez à présent arriver à comprendre le problème.  
+**Procédure :**
+1. Lancement d’une capture réseau sur la machine cliente
+2. Tentative d’envoi d’un email depuis `mutt`
+3. Arrêt de la capture après l’échec de l’envoi
 
-1. Décrivez et expliquez, sur base d'une synthèse des indices récoltés et des conclusions que vous en avez tiré, une hypothèse expliquant le bug observé. Il doit y avoir un lien clair entre les indices et l'hypothèse.  
+**Résultat observé :**
+- Une connexion TCP est établie entre le client (192.168.0.10) et le serveur mail (192.168.0.5) sur le port 25
+- Le dialogue SMTP suivant est observé :
+  - Établissement de la connexion TCP
+  - Bannière SMTP : `220 mail.woodytoys.lab ESMTP Postfix`
+  - Commande `HELO directeur.woodytoys.lab`
+  - Commande `MAIL FROM:<toto@woodytoys.lab>` acceptée (`250 2.1.0 Ok`)
+  - Commande `RCPT TO:<tutu@woodytoys.lab>` rejetée
+- Le serveur répond par l’erreur :
+  - `554 5.7.1 <tutu@woodytoys.lab>: Recipient address rejected`
+- La connexion SMTP est ensuite fermée
 
+**Analyse :**
+La capture Wireshark montre que la connexion SMTP est correctement établie et que le dialogue débute normalement.
+L’expéditeur est accepté par le serveur, ce qui confirme que le client est autorisé à relayer des emails.
 
-Exemple fictif et non technique :  
-   * Mon "bug" est la disparition du chocolat de l'armoire à friandise alors qu'il y avait une tablette complète une heure plus tôt.   
-   * J'investigue et récolte un indice : mon fils a du chocolat sur le visage
-   * Hypothèse : mon fils a mangé le chocolat.  
-Ici, le lien entre l'indice observé et l'hypothèse est assez évident. 
+Le refus intervient lors de la commande `RCPT TO`, indiquant que le serveur SMTP rejette explicitement le destinataire.
+Le problème ne se situe donc ni au niveau du réseau ni de l’établissement de la session SMTP, mais lors de la validation du destinataire par le serveur mail.
 
+<img width="1139" height="528" alt="image" src="https://github.com/user-attachments/assets/bd71c0e1-63c0-4bf2-9b11-d9de2b1bd539" />
 
-2. Votre hypothèse devrait vous indiquer une erreur probable dans les configurations.  Allez à présent vérifier dans les fichiers de configuration si elle est correcte.  
+### Outil : postconf
+- Machine : serveur mail
+- Commandes :
+  - `postconf mydestination`
+  - `postconf mynetworks`
+
+**Output attendu :**
+- Le réseau interne `192.168.0.0/24` doit apparaître dans la directive `mynetworks`
+- Les clients du LAN doivent être reconnus comme autorisés à relayer
+
+**Output obtenu :**
+- `mydestination = $myhostname localhost.$mydomain localhost $mydomain`
+- `mynetworks = 182.168.0.0/24 127.0.0.0/8 [::1]/128`
+
+**Analyse :**
+Une erreur de configuration est observée dans la directive `mynetworks`.  
+Le réseau `182.168.0.0/24` est incorrect et ne correspond pas au réseau réel de l’infrastructure (`192.168.0.0/24`).
+
+Les clients du réseau interne ne sont pas reconnus comme des hôtes de confiance par Postfix et ne sont pas autorisés à relayer des emails.  
+
+## 3. Identification et description du problème
+
+### 3.1 Hypothèse expliquant le bug
+
+Lors des tentatives d’envoi d’emails avec le client de messagerie `mutt`, des erreurs SMTP de type  
+`5.7.1 Recipient address rejected`.
+
+Ces erreurs indiquent un refus du serveur SMTP lors de la validation de l’envoi.  
+Les tests réseau (ping, telnet) et les vérifications de services montrent que le serveur mail est accessible et que le service SMTP est actif.
+
+L’hypothèse formulée est que le serveur Postfix ne reconnaît pas les machines clientes comme appartenant au réseau interne autorisé à relayer des emails, en raison d’une erreur de configuration du réseau de confiance (`mynetworks`).
+
+### 3.2 Vérification de la configuration réseau de confiance
+
+Une vérification de la configuration Postfix a été effectuée sur le serveur mail à l’aide de la commande `postconf`.
+
+**Commande utilisée :**
+- `postconf mynetworks`
+
+**Résultat obtenu :**
+- `mynetworks = 182.168.0.0/24 127.0.0.0/8 [::1]/128`
+
+**Analyse :**
+Le réseau `182.168.0.0/24` configuré dans la directive `mynetworks` est incorrect et ne correspond pas au réseau réel de l’infrastructure (`192.168.0.0/24`).
+
+En conséquence, les clients du réseau `192.168.0.0/24` ne sont pas considérés comme des hôtes de confiance par le serveur Postfix et ne sont pas autorisés à relayer des emails.
+
+### 3.3 Impact de la configuration incorrecte sur le service SMTP
+
+La directive `mynetworks` définit les hôtes autorisés à relayer des emails sans authentification SMTP.
+
+En raison de l’erreur d’adressage observée dans cette directive, les machines clientes sont traitées comme des hôtes externes non autorisés.  
+Le serveur SMTP applique alors des règles de restriction et rejette les messages lors de la phase de validation du destinataire.
+
+Cette configuration explique les erreurs SMTP observées lors de l’envoi d’emails depuis les clients internes, malgré :
+- une connectivité réseau fonctionnelle
+- un service SMTP actif
+- des adresses expéditeur et destinataire syntaxiquement correctes
+
+Le problème est donc clairement identifié comme une erreur de configuration du réseau de confiance côté serveur mail.
 
 ## 4. Proposition de solution 
-Une fois le problème identifié, il faut le corriger.  
+Le fichier /etc/postfix/main.cf a été corrigé. Ensuite, il faut relancer le postfix avec la commande postfix reload.
+<img width="814" height="579" alt="image" src="https://github.com/user-attachments/assets/2be5f056-ac4c-4a58-a573-42f922a06318" />
+<img width="811" height="579" alt="image" src="https://github.com/user-attachments/assets/235b4005-ed78-4d4a-949a-d66429801a4b" />
 
-- Expliquez les changements effectués pour rétablir l'état attendu du système. 
-- Validez votre résolution :
-  * donnez les commandes à utiliser pour prouver que le bug est résolu. 
-  * montrer une preuve (screenshot) que c'est bien le cas
+ Voici ce que cela donne sur Wireshark : 
+
+<img width="643" height="591" alt="image" src="https://github.com/user-attachments/assets/babf91d0-0ca5-4fb3-994f-2d2fdd764168" />
