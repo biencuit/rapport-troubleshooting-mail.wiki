@@ -1,5 +1,5 @@
 
-# Troubleshooting Web
+# Troubleshooting Mail
 
 - Auteur(s) :  
 - Date : 
