@@ -1,9 +1,9 @@
 
 # Troubleshooting Mail
 
-- Auteur(s) :  
-- Date : 
-- Usage des IAGs : 
+- Auteur(s) : S. Carlier
+- Date : 14 janvier 2026
+- Usage des IAGs : Aucun
 
 Note : Si vous utilisez une IAG pour autre chose que la correction orthographique ou la formulation (ex : rédaction, aide à la résolution de problème, ...), vous devez insérer à la fin de votre rapport un compte-rendu de cet usage (ex : prompts + réponses).  
 
