@@ -74,6 +74,29 @@ Le problème ne se situe pas au niveau du réseau IP.
 <img width="815" height="585" alt="Capture d&#39;écran 2026-01-14 183148" src="https://github.com/user-attachments/assets/d397e98d-097d-4599-8728-a91b27325d7a" />
 
 ---
+### Outil : telnet (SMTP)
+- Machine : client (directeur)
+- Cible : 192.168.0.5 (serveur mail)
+- Port : 25 (SMTP)
+
+**Output attendu :**
+- Établissement d’une connexion TCP vers le serveur SMTP
+- Réponse du service SMTP indiquant que le serveur est prêt
+
+**Output obtenu :**
+- Connexion établie avec succès
+- Message de bienvenue du serveur :
+  - `220 mail.woodytoys.lab ESMTP Postfix`
+
+**Analyse :**
+La connexion TCP vers le serveur mail sur le port 25 est fonctionnelle.  
+Le service SMTP (Postfix) répond correctement aux connexions entrantes depuis le client.
+Ce test confirme que le serveur SMTP est opérationnel.
+
+<img width="814" height="174" alt="Capture d&#39;écran 2026-01-14 203034" src="https://github.com/user-attachments/assets/9f20a0b6-c903-4f6f-ae68-547035e38254" />
+
+
+---
 
 ### Outil : netstat
 - Machine : serveur mail
@@ -93,15 +116,21 @@ Le problème d’envoi d’emails ne provient pas d’un service arrêté ou d�
 
 ---
 
-### Outil : Wireshark
-- Machine : serveur mail
-- Interface : ens33
-- Filtre utilisé : tcp.port == 25
+### Outil : mutt / Wireshark
+- Machine : client (directeur)
+- Action : tentative d’envoi d’un email via `mutt`
+- Outil d’analyse réseau : Wireshark (serveur mail)
+- Filtre utilisé : `tcp.port == 25`
 
-**Procédure :**
-1. Démarrage de la capture réseau sur le serveur mail
-2. Tentative d’envoi d’un email depuis un client à l’aide du client de messagerie `mutt`
-3. Arrêt de la capture après l’échec de l’envoi
+**Output attendu :**
+- Lancement de l’éditeur de texte pour la rédaction du message
+- Initiation d’une connexion SMTP vers le serveur mail
+- Apparition de paquets SMTP dans Wireshark
+
+**Output obtenu :**
+- Message d’erreur lors du lancement de `mutt` :
+  - `sh: 1: /usr/bin/editor: not found`
+- Aucun paquet réseau observé sur le port 25 dans Wireshark
 
 ### Execution de la commande mutt : 
 <img width="814" height="578" alt="Capture d&#39;écran 2026-01-14 191951" src="https://github.com/user-attachments/assets/d4a0784a-fc38-436a-aa85-f4a4ded448b3" />
@@ -118,17 +147,9 @@ Le problème d’envoi d’emails ne provient pas d’un service arrêté ou d�
 ### Observation de la réponse : 
 <img width="812" height="578" alt="Capture d&#39;écran 2026-01-14 191924" src="https://github.com/user-attachments/assets/e1a35d36-d4b9-48fc-ab02-6ea4c6c07935" /><br>
 
-**Objectifs de l’analyse :**
-- Vérifier si le client initie une connexion SMTP lors de l’envoi d’un email
-- Observer un éventuel dialogue SMTP entre le client et le serveur
-
-**Résultat observé :**
-- Aucun paquet réseau n’est observé sur le port 25 lors d’une tentative d’envoi avec mutt
-
 **Analyse :**
-L’analyse Wireshark montre qu’aucune connexion SMTP n’est initiée par le client.
-L’échec de l’envoi ne se situe donc pas au niveau du serveur mail, mais
-au niveau de la configuration du client de messagerie.
+Le client de messagerie `mutt` ne parvient pas à lancer l’éditeur de texte nécessaire à la rédaction du message.
+L’envoi de l’email est interrompu avant toute tentative de connexion SMTP.
 
 <img width="1854" height="396" alt="Capture d&#39;écran 2026-01-14 191242" src="https://github.com/user-attachments/assets/8157c774-e772-47a9-a957-5d5432e8349c" />
 
